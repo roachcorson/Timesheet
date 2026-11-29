@@ -45,7 +45,7 @@ button.alt{background:transparent;color:var(--accent)}button:focus-visible{outli
 <input id="e1" inputmode="decimal" aria-label="End time before AM">AM<span class="sp"></span><input id="e2" inputmode="decimal" aria-label="End time before PM">PM</div>
 <div class="lines" id="lines"></div>
 <div class="tbl" id="tbl"></div>
-<div class="row two"><div><label for="sig">Signature:</label><canvas id="sig" aria-label="Draw your signature"></canvas><button class="alt" id="clr" style="margin-top:6px;padding:6px 10px;font-size:13px">Clear signature</button></div>
+<div class="row two"><div><label for="sig">Signature:</label><canvas id="sig" aria-label="Draw your signature"></canvas><button class="alt" id="clr" style="margin-top:6px;padding:6px 10px;font-size:13px">Clear signature</button> <button class="alt" id="upl" style="margin-top:6px;padding:6px 10px;font-size:13px">Upload signature</button><input type="file" id="sigfile" accept="image/*" hidden></div>
 <div><label for="auth">AUTH:</label><input id="auth"></div></div>
 <div class="row"><div><label for="to">Send to (email)</label><input id="to" type="email" inputmode="email" placeholder="name@company.com"></div></div>
 <div class="actions"><button id="send">Email PDF</button><button class="alt" id="dl">Download PDF</button><button class="alt" id="new">Start new timesheet</button></div>
@@ -81,6 +81,10 @@ cv.addEventListener("pointermove",e=>{if(!drawing)return;const[x,y]=pos(e);cx.li
 ["pointerup","pointercancel"].forEach(n=>cv.addEventListener(n,()=>drawing=false));
 function clearSig(){cx.clearRect(0,0,cv.width,cv.height);sigDirty=false}
 $("clr").onclick=clearSig;
+$("upl").onclick=()=>$("sigfile").click();
+$("sigfile").onchange=e=>{const file=e.target.files[0];e.target.value="";if(!file)return;const r=new FileReader();r.onload=()=>{const i=new Image();i.onload=()=>{cx.clearRect(0,0,cv.width,cv.height);const sc=Math.min(cv.width/i.width,cv.height/i.height),w=i.width*sc,h=i.height*sc;cx.drawImage(i,(cv.width-w)/2,(cv.height-h)/2,w,h);
+try{const d=cx.getImageData(0,0,cv.width,cv.height),p=d.data;for(let k=0;k<p.length;k+=4){if(p[k]>235&&p[k+1]>235&&p[k+2]>235)p[k+3]=0}cx.putImageData(d,0,0)}catch(err){}
+sigDirty=true;say("Signature added.")};i.onerror=()=>say("That file could not be read as an image.");i.src=r.result};r.readAsDataURL(file)};
 // pdf (landscape letter, coordinates scaled from the original sheet)
 function buildPdf(){const{jsPDF}=window.jspdf;const D=new jsPDF({orientation:"landscape",unit:"pt",format:"letter"});const k=.6387,X=v=>v*k;
 const ln=(x1,y,x2,w)=>{D.setLineWidth(w||.7);D.line(X(x1),X(y),X(x2),X(y))},tx=(t,x,y,o)=>D.text(String(t),X(x),X(y),o);
