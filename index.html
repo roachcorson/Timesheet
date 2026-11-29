@@ -45,7 +45,6 @@ button.alt{background:transparent;color:var(--accent)}button:focus-visible{outli
 <div class="tbl" id="tbl"></div>
 <div class="row two"><div><label for="sig">Signature:</label><canvas id="sig" aria-label="Draw your signature"></canvas><button class="alt" id="clr" style="margin-top:6px;padding:6px 10px;font-size:13px">Clear signature</button> <button class="alt" id="upl" style="margin-top:6px;padding:6px 10px;font-size:13px">Upload signature</button><input type="file" id="sigfile" accept="image/*" hidden></div>
 <div><label for="auth">AUTH:</label><input id="auth"></div></div>
-<div class="row"><div><label for="to">Send to (email)</label><input id="to" type="email" inputmode="email" placeholder="name@company.com"></div></div>
 <div class="actions"><button id="send">Email PDF</button><button class="alt" id="dl">Download PDF</button><button class="alt" id="new">Start new timesheet</button></div>
 <div class="msg" id="msg" role="status"></div>
 <p class="small">Safety Check Inspections Ltd.</p>
@@ -54,7 +53,7 @@ button.alt{background:transparent;color:var(--accent)}button:focus-visible{outli
 <script>
 const $=id=>document.getElementById(id);
 const ROWS=[["TOTAL HRS:","total"],["Reg Hours","reg"],["Revenue Hours","rev"],["Work Order #","wo"],["OT Hours","ot"],["DT Hours","dt"],["TIB Hours","tib"],["PIB Hours","pib"],["PIB OT","pibot"],["PIB DT","pibdt"]];
-const IDS=["name","date","s1","s2","e1","e2","auth","to",...ROWS.map(r=>r[1])];
+const IDS=["name","date","s1","s2","e1","e2","auth",...ROWS.map(r=>r[1])];
 const DEF={};
 const NLINES=12;
 $("lines").innerHTML=Array.from({length:NLINES},(_,i)=>`<input class="ln" aria-label="Work description line ${i+1}">`).join("");
@@ -62,7 +61,7 @@ $("tbl").innerHTML=ROWS.map(([l,id],i)=>`<div class="${i?"":"tot"}"><span>${l}</
 const lns=()=>[...document.querySelectorAll(".ln")];
 const store={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
 let sigDirty=false,manualTotal=false,manualReg=false;
-function fresh(keepTo){const to=$("to").value,auth=$("auth").value;IDS.forEach(i=>$(i).value=DEF[i]||"");lns().forEach(l=>l.value="");if(keepTo){$("to").value=to;$("auth").value=auth}clearSig();manualTotal=manualReg=false}
+function fresh(keepTo){const auth=$("auth").value;IDS.forEach(i=>$(i).value=DEF[i]||"");lns().forEach(l=>l.value="");if(keepTo){$("auth").value=auth}clearSig();manualTotal=manualReg=false}
 function save(){const d={};IDS.forEach(i=>d[i]=$(i).value);d.lines=lns().map(l=>l.value);d.mt=manualTotal;d.mr=manualReg;store.set("ts-v2",JSON.stringify(d))}
 function load(){let d=null;try{d=JSON.parse(store.get("ts-v2"))}catch(e){}if(!d){fresh();return}IDS.forEach(i=>$(i).value=d[i]||"");lns().forEach((l,i)=>l.value=(d.lines||[])[i]||"");manualTotal=!!d.mt;manualReg=!!d.mr}
 function pt(v){v=(v||"").trim();const m=v.match(/^(\d{1,2})(?:[:.](\d{1,2}))?$/);return m?(+m[1]%12)+(m[2]?+m[2]/(m[2].length==1?10:60)*(m[2].length==1?1:1):0):null}
@@ -103,10 +102,9 @@ return D}
 function fname(){const dv=$("date").value||new Date().toISOString().slice(0,10);return"Timesheet_"+dv+".pdf"}
 function say(t){$("msg").textContent=t}
 $("dl").onclick=()=>{try{buildPdf().save(fname());say("PDF saved to your device.")}catch(e){say("Could not create the PDF. Check your connection and try again.")}};
-$("send").onclick=async()=>{const to=$("to").value.trim();if(!to){say("Enter the email address to send to.");$("to").focus();return}
-try{const D=buildPdf(),blob=D.output("blob"),f=new File([blob],fname(),{type:"application/pdf"}),subj="Timesheet "+($("date").value||"")+" "+$("name").value;
-if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:subj.trim(),text:"Timesheet attached. Send to: "+to});say("Choose your mail app, then send to "+to+".")}
-else{D.save(fname());location.href="mailto:"+encodeURIComponent(to)+"?subject="+encodeURIComponent(subj.trim())+"&body="+encodeURIComponent("Timesheet PDF attached.");say("PDF downloaded. Attach it in the email that opened.")}}
+$("send").onclick=async()=>{try{const D=buildPdf(),blob=D.output("blob"),f=new File([blob],fname(),{type:"application/pdf"}),subj="Timesheet "+($("date").value||"")+" "+$("name").value;
+if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:subj.trim(),text:"Timesheet attached."});say("Choose your mail app, add the address and send.")}
+else{D.save(fname());location.href="mailto:?subject="+encodeURIComponent(subj.trim())+"&body="+encodeURIComponent("Timesheet PDF attached.");say("PDF downloaded. Attach it in the email that opened.")}}
 catch(e){if(e&&e.name!="AbortError")say("Could not send. Use Download PDF, then attach it to an email.")}};
 $("new").onclick=()=>{fresh(true);save();say("Started a new timesheet. Name and date are blank.")};
 load();calc();size();addEventListener("resize",size);
