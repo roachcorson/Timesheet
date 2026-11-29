@@ -50,7 +50,7 @@ button.alt{background:transparent;color:var(--accent)}button:focus-visible{outli
 <div class="row"><div><label for="to">Send to (email)</label><input id="to" type="email" inputmode="email" placeholder="name@company.com"></div></div>
 <div class="actions"><button id="send">Email PDF</button><button class="alt" id="dl">Download PDF</button><button class="alt" id="new">Start new timesheet</button></div>
 <div class="msg" id="msg" role="status"></div>
-<p class="small">Enter times like 7:30 or 4 in the blank next to the correct AM or PM. Total hours are calculated for you and can be edited.</p>
+<p class="small">TOTAL HRS adds up Reg, Revenue, OT, DT, TIB, PIB, PIB OT and PIB DT automatically. Work Order # is not added in.</p>
 </div></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 <script>
@@ -60,7 +60,7 @@ const IDS=["name","date","s1","s2","e1","e2","auth","to",...ROWS.map(r=>r[1])];
 const DEF={};
 const NLINES=12;
 $("lines").innerHTML=Array.from({length:NLINES},(_,i)=>`<input class="ln" aria-label="Work description line ${i+1}">`).join("");
-$("tbl").innerHTML=ROWS.map(([l,id],i)=>`<div class="${i?"":"tot"}"><span>${l}</span><input id="${id}" inputmode="decimal" aria-label="${l}"></div>`).join("");
+$("tbl").innerHTML=ROWS.map(([l,id],i)=>`<div class="${i?"":"tot"}"><span>${l}</span><input id="${id}" inputmode="decimal" aria-label="${l}"${id=="total"?" readonly":""}></div>`).join("");
 const lns=()=>[...document.querySelectorAll(".ln")];
 const store={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
 let sigDirty=false,manualTotal=false,manualReg=false;
@@ -69,12 +69,9 @@ function save(){const d={};IDS.forEach(i=>d[i]=$(i).value);d.lines=lns().map(l=>
 function load(){let d=null;try{d=JSON.parse(store.get("ts-v2"))}catch(e){}if(!d){fresh();return}IDS.forEach(i=>$(i).value=d[i]||"");lns().forEach((l,i)=>l.value=(d.lines||[])[i]||"");manualTotal=!!d.mt;manualReg=!!d.mr}
 function pt(v){v=(v||"").trim();const m=v.match(/^(\d{1,2})(?:[:.](\d{1,2}))?$/);return m?(+m[1]%12)+(m[2]?+m[2]/(m[2].length==1?10:60)*(m[2].length==1?1:1):0):null}
 function pt2(v){v=(v||"").trim();const m=v.match(/^(\d{1,2})(?::(\d{2}))?$/);return m?(+m[1]%12)+(m[2]?+m[2]/60:0):null}
-function calc(){let s=null,e=null,a=pt2($("s1").value),b=pt2($("s2").value),c=pt2($("e1").value),d=pt2($("e2").value);
-if(a!=null)s=a+12;else if(b!=null)s=b;if(c!=null)e=c;else if(d!=null)e=d+12;
-if(s==null||e==null)return;if(e<=s)e+=24;const h=Math.round((e-s)*100)/100;
-if(!manualTotal)$("total").value=h;if(!manualReg)$("reg").value=$("total").value}
-document.addEventListener("input",ev=>{const id=ev.target.id;if(id=="total"){manualTotal=$("total").value!=="";if(!manualReg)$("reg").value=$("total").value}
-else if(id=="reg")manualReg=true;else if(["s1","s2","e1","e2"].includes(id)){manualTotal=false;calc()}save()});
+const SUM=["reg","rev","ot","dt","tib","pib","pibot","pibdt"];
+function calc(){let t=0;SUM.forEach(k=>{const n=parseFloat(($(k).value||"").replace(",","."));if(!isNaN(n))t+=n});$("total").value=SUM.some(k=>$(k).value.trim()!=="")?String(Math.round(t*100)/100):""}
+document.addEventListener("input",ev=>{if(SUM.includes(ev.target.id))calc();save()});
 // signature
 const cv=$("sig"),cx=cv.getContext("2d");let drawing=false;
 function size(){const r=cv.getBoundingClientRect(),img=sigDirty?cv.toDataURL():null;cv.width=r.width*2;cv.height=r.height*2;cx.lineWidth=3;cx.lineCap="round";cx.strokeStyle="#111";if(img){const i=new Image();i.onload=()=>cx.drawImage(i,0,0,cv.width,cv.height);i.src=img}}
@@ -110,6 +107,6 @@ if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({f
 else{D.save(fname());location.href="mailto:"+encodeURIComponent(to)+"?subject="+encodeURIComponent(subj.trim())+"&body="+encodeURIComponent("Timesheet PDF attached.");say("PDF downloaded. Attach it in the email that opened.")}}
 catch(e){if(e&&e.name!="AbortError")say("Could not send. Use Download PDF, then attach it to an email.")}};
 $("new").onclick=()=>{fresh(true);save();say("Started a new timesheet. Name and date are blank.")};
-load();size();addEventListener("resize",size);
+load();calc();size();addEventListener("resize",size);
 if("serviceWorker" in navigator){addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(()=>{}))}
 </script></body></html>
