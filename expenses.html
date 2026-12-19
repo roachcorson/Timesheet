@@ -115,7 +115,8 @@ button.add{width:100%;margin-top:16px;border-style:dashed;border-color:var(--rul
 .fold summary{display:flex;align-items:center;gap:12px;min-height:56px;list-style:none;cursor:pointer;-webkit-tap-highlight-color:transparent}
 .fold summary::-webkit-details-marker{display:none}
 .fold summary h2{margin:0}
-.foldmeta{margin-left:auto;color:var(--mute);font-size:16px;font-weight:700;text-align:right;font-variant-numeric:tabular-nums}
+.fold summary h2 .sub{font-size:16px;font-weight:600;color:var(--mute);letter-spacing:0;white-space:nowrap}
+.foldmeta{margin-left:auto;white-space:nowrap;color:var(--mute);font-size:16px;font-weight:700;text-align:right;font-variant-numeric:tabular-nums}
 .chev{flex:none;width:14px;height:14px;margin:0 6px 6px 0;border-right:3px solid var(--label);border-bottom:3px solid var(--label);transform:rotate(45deg);transition:transform .2s}
 .fold[open] .chev{margin:6px 6px 0 0;transform:rotate(-135deg)}
 .fold[open] summary{margin-bottom:12px}
@@ -135,7 +136,7 @@ button.add{width:100%;margin-top:16px;border-style:dashed;border-color:var(--rul
 <button class="alt add" id="addmil">Add trip</button>
 <div class="sum"><span>Mileage total</span><input id="miltot" class="money" readonly aria-label="Mileage total"></div>
 </section>
-<details class="card fold" id="expfold"><summary><h2>Expenses</h2><span class="foldmeta" id="expmeta">Tap to open</span><span class="chev" aria-hidden="true"></span></summary>
+<details class="card fold" id="expfold"><summary><h2>Expenses <span class="sub">(meals etc.)</span></h2><span class="foldmeta" id="expmeta">Tap to open</span><span class="chev" aria-hidden="true"></span></summary>
 <p class="note">Meals, hotel, supplies etc. List each item and attach receipts.</p>
 <div id="exp"></div>
 <button class="alt add" id="addexp">Add item</button>
