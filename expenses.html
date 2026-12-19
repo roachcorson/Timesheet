@@ -128,12 +128,6 @@ button.add{width:100%;margin-top:16px;border-style:dashed;border-color:var(--rul
 <section class="card"><h2>Employee</h2>
 <div class="pair"><div><label for="name">NAME:</label><input id="name" autocomplete="name"></div><div><label for="dates">DATE(S):</label><input id="dates" placeholder="e.g. Nov 23 and 29"></div></div>
 </section>
-<details class="card fold" id="expfold"><summary><h2>Expenses</h2><span class="foldmeta" id="expmeta">Tap to open</span><span class="chev" aria-hidden="true"></span></summary>
-<p class="note">Meals, hotel, supplies etc. List each item and attach receipts.</p>
-<div id="exp"></div>
-<button class="alt add" id="addexp">Add item</button>
-<div class="sum"><span>Expenses total</span><input id="exptot" class="money" readonly aria-label="Expenses total"></div>
-</details>
 <section class="card"><h2>Mileage</h2>
 <div class="trow"><label for="rate">Rate per km ($)</label><input id="rate" class="money" inputmode="decimal" placeholder="0.50"></div>
 <p class="note" style="margin-top:8px">Trip totals are kilometers times the rate.</p>
@@ -141,6 +135,12 @@ button.add{width:100%;margin-top:16px;border-style:dashed;border-color:var(--rul
 <button class="alt add" id="addmil">Add trip</button>
 <div class="sum"><span>Mileage total</span><input id="miltot" class="money" readonly aria-label="Mileage total"></div>
 </section>
+<details class="card fold" id="expfold"><summary><h2>Expenses</h2><span class="foldmeta" id="expmeta">Tap to open</span><span class="chev" aria-hidden="true"></span></summary>
+<p class="note">Meals, hotel, supplies etc. List each item and attach receipts.</p>
+<div id="exp"></div>
+<button class="alt add" id="addexp">Add item</button>
+<div class="sum"><span>Expenses total</span><input id="exptot" class="money" readonly aria-label="Expenses total"></div>
+</details>
 <section class="card totals"><h2>Totals</h2>
 <div class="sum"><span>GROSS TOTAL</span><input id="gross" class="money" readonly aria-label="Gross total"></div>
 <div class="trow"><label for="advance">Subtract advance</label><input id="advance" class="money" inputmode="decimal"></div>
