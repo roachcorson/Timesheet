@@ -1,5 +1,5 @@
 /* First-time tour for the Safety Check timesheet and expense forms.
-   Shows once per form on each phone; "Show the tour again" at the bottom replays it. */
+   Shows once per form on each phone; the timesheet tour hands over to the expenses tour. */
 (function () {
   "use strict";
   var $ = function (s) { return document.querySelector(s); };
