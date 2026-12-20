@@ -137,6 +137,9 @@ $("sigfile").onchange=e=>{const file=e.target.files[0];e.target.value="";if(!fil
 try{const d=cx.getImageData(0,0,cv.width,cv.height),p=d.data;for(let k=0;k<p.length;k+=4){if(p[k]>235&&p[k+1]>235&&p[k+2]>235)p[k+3]=0}cx.putImageData(d,0,0)}catch(err){}
 sigDirty=true;saveSig();say("Signature added.")};i.onerror=()=>say("That file could not be read as an image.");i.src=r.result};r.readAsDataURL(file)};
 // pdf (landscape letter, coordinates scaled from the original sheet)
+function sigInk(){const w=cv.width,h=cv.height,d=cx.getImageData(0,0,w,h).data;let x0=w,y0=h,x1=-1,y1=-1;for(let y=0;y<h;y++)for(let x=0;x<w;x++){if(d[(y*w+x)*4+3]>40){if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y}}if(x1<0)return null;const c=document.createElement("canvas");c.width=x1-x0+1;c.height=y1-y0+1;c.getContext("2d").drawImage(cv,x0,y0,c.width,c.height,0,0,c.width,c.height);return{src:c.toDataURL("image/png"),w:c.width,h:c.height}}
+// signature sits on the line: the lowest ink touches the line, as if written on paper
+function placeSig(D,x,lineY,maxW,maxH){const s=sigInk();if(!s)return;const k=Math.min(maxW/s.w,maxH/s.h),w=s.w*k,h=s.h*k;try{D.addImage(s.src,"PNG",x,lineY+1.5-h,w,h)}catch(e){}}
 function buildPdf(){const{jsPDF}=window.jspdf;const D=new jsPDF({orientation:"landscape",unit:"pt",format:"letter",compress:true});const k=.6387,X=v=>v*k;
 const ln=(x1,y,x2,w)=>{D.setLineWidth(w||.7);D.line(X(x1),X(y),X(x2),X(y))},tx=(t,x,y,o)=>D.text(String(t),X(x),X(y),o);
 const fitTx=(t,x,y,maxw,size,min,o)=>{t=String(t||"").trim();if(!t)return;let f=size;D.setFontSize(f);while(f>min&&D.getTextWidth(t)>X(maxw)){f-=.25;D.setFontSize(f)}if(D.getTextWidth(t)>X(maxw)){while(t.length>1&&D.getTextWidth(t+"...")>X(maxw))t=t.slice(0,-1);t=t.trimEnd()+"..."}tx(t,x,y,o);D.setFontSize(size)};
@@ -152,7 +155,7 @@ D.setFont("times","normal");D.setFontSize(10);lns().forEach((l,i)=>{if(l.value)f
 D.setFont("times","bold");D.setFontSize(10);const rh=24.9;
 ROWS.forEach(([l,id],i)=>{const y=352+i*rh;if(!i){D.setFillColor(200);D.rect(X(760),X(y),X(142),X(rh),"F")}D.setLineWidth(.7);D.rect(X(760),X(y),X(142),X(rh));D.rect(X(902),X(y),X(138),X(rh));tx(l,764,y+17);tx($(id).value,1036,y+17,{align:"right"})});
 D.setFontSize(11);tx("Signature:",80,698);ln(217,693,508);tx("AUTH:",655,698);fitTx($("auth").value,716,692,320,11,8);ln(713,693,1040);
-if(sigDirty){try{D.addImage(cv.toDataURL("image/png"),"PNG",X(222),X(640),X(280),X(50))}catch(e){}}
+if(sigDirty)placeSig(D,X(224),X(693),X(280),X(48));
 return D}
 function fname(){const dv=$("date").value||new Date().toISOString().slice(0,10);return"Timesheet_"+dv+".pdf"}
 function say(t){$("msg").textContent=t}

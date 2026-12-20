@@ -240,6 +240,9 @@ $("sigfile").onchange=e=>{const file=e.target.files[0];e.target.value="";if(!fil
 try{const d=cx.getImageData(0,0,cv.width,cv.height),p=d.data;for(let k=0;k<p.length;k+=4){if(p[k]>235&&p[k+1]>235&&p[k+2]>235)p[k+3]=0}cx.putImageData(d,0,0)}catch(err){}
 sigDirty=true;saveSig();say("Signature added.")};i.onerror=()=>say("That file could not be read as an image.");i.src=r.result};r.readAsDataURL(file)};
 // pdf: portrait letter, laid out like the paper expense form
+function sigInk(){const w=cv.width,h=cv.height,d=cx.getImageData(0,0,w,h).data;let x0=w,y0=h,x1=-1,y1=-1;for(let y=0;y<h;y++)for(let x=0;x<w;x++){if(d[(y*w+x)*4+3]>40){if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y}}if(x1<0)return null;const c=document.createElement("canvas");c.width=x1-x0+1;c.height=y1-y0+1;c.getContext("2d").drawImage(cv,x0,y0,c.width,c.height,0,0,c.width,c.height);return{src:c.toDataURL("image/png"),w:c.width,h:c.height}}
+// signature sits on the line: the lowest ink touches the line, as if written on paper
+function placeSig(D,x,lineY,maxW,maxH){const s=sigInk();if(!s)return;const k=Math.min(maxW/s.w,maxH/s.h),w=s.w*k,h=s.h*k;try{D.addImage(s.src,"PNG",x,lineY+1.5-h,w,h)}catch(e){}}
 function buildPdf(){const{jsPDF}=window.jspdf;const D=new jsPDF({unit:"pt",format:"letter",compress:true});const L=40,RT=572,v=i=>$(i).value.trim();
 const ln=(x1,y,x2,w)=>{D.setLineWidth(w||.6);D.line(x1,y,x2,y)};
 const fit=(t,w)=>{t=String(t||"");while(t&&D.getTextWidth(t)>w)t=t.slice(0,-1);return t};
@@ -264,7 +267,7 @@ const b=y+18;D.setFontSize(10);[["GROSS TOTAL","gross"],["Subtract advance","adv
 D.setFont("helvetica","bold");tx("Comments",L,b+12);D.setFont("helvetica","normal");for(let k=0;k<NCOM;k++){const yy=b+30+k*17;tx(fit(v("c"+k),330),L+2,yy-3);ln(L,yy,370)}
 const sy=b+122;D.setFontSize(10);
 [["Signature #1",null,"s1date"],["Signature #2","s2name","s2date"],["Approved","appr","apprdate"]].forEach(([l,id,dt],k)=>{const yy=sy+k*30;tx(l,L,yy);ln(115,yy+2,330);if(id)tx(fit(v(id),210),118,yy-1);tx("Date",345,yy);ln(378,yy+2,RT);tx(fmtD(v(dt)),381,yy-1)});
-if(sigDirty){try{D.addImage(cv.toDataURL("image/png"),"PNG",118,sy-30,200,34)}catch(e){}}
+if(sigDirty)placeSig(D,120,sy+2,205,32);
 receipts.forEach((r,i)=>{D.addPage("letter","portrait");D.setFont("helvetica","bold");D.setFontSize(13);tx("Receipt "+(i+1)+" of "+receipts.length,L,48);D.setFont("helvetica","normal");D.setFontSize(10);tx(fit([v("name"),v("dates")].filter(Boolean).join("   "),RT-L-160),RT,48,{align:"right"});ln(L,58,RT,1);const mw=RT-L,mh=792-72-40,k=Math.min(mw/r.w,mh/r.h),w=r.w*k,h=r.h*k;try{D.addImage(r.src,"JPEG",L+(mw-w)/2,72,w,h)}catch(e){}});
 return D}
 function fname(){const d=$("s1date").value||new Date().toISOString().slice(0,10);return"Expenses_"+d+".pdf"}
