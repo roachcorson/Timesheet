@@ -138,12 +138,18 @@
       if (g.key === "name") { setV("name", title(t)); done.push("Name: " + title(t)); }
       else if (g.key === "date") { var d = parseDate(t); if (d) { setV("date", d); done.push("Date: " + nice(d)); } }
       else if (g.key === "start" || g.key === "end") {
-        var tm = parseTime(t); if (!tm) return;
-        var h = parseInt(tm.txt, 10), ap = tm.ap;
-        if (!ap) ap = g.key === "start" ? (h >= 5 && h <= 11 ? "am" : "pm") : (h === 11 || h === 10 ? "am" : "pm");
-        // start row: [s1] PM  [s2] AM   end row: [e1] AM  [e2] PM
-        if (g.key === "start") { setV("s1", ap === "pm" ? tm.txt : ""); setV("s2", ap === "am" ? tm.txt : ""); done.push("Start: " + tm.txt + " " + ap.toUpperCase()); }
-        else { setV("e1", ap === "am" ? tm.txt : ""); setV("e2", ap === "pm" ? tm.txt : ""); done.push("End: " + tm.txt + " " + ap.toUpperCase()); }
+        // "start 6 am to 8 pm" (or till / until / through / a dash) sets both times, so "end" isn't needed
+        var parts = [[g.key, t]], rg = g.key === "start" && wordsToDigits(t.toLowerCase()).match(/^(.*?\d.*?)\s*(?:\bto\b|\btill\b|\buntil\b|\bthrough\b|\bthru\b|-|\u2013)\s*(.*\d.*)$/i);
+        if (rg) parts = [["start", rg[1]], ["end", rg[2]]];
+        var startAp = null;
+        parts.forEach(function (pt) {
+          var tm = parseTime(pt[1]); if (!tm) return;
+          var h = parseInt(tm.txt, 10), ap = tm.ap;
+          if (!ap) ap = pt[0] === "start" ? (h >= 5 && h <= 11 ? "am" : "pm") : (startAp === "pm" ? "am" : (h === 11 || h === 10 ? "am" : "pm"));
+          // start row: [s1] PM  [s2] AM   end row: [e1] AM  [e2] PM
+          if (pt[0] === "start") { startAp = ap; setV("s1", ap === "pm" ? tm.txt : ""); setV("s2", ap === "am" ? tm.txt : ""); done.push("Start: " + tm.txt + " " + ap.toUpperCase()); }
+          else { setV("e1", ap === "am" ? tm.txt : ""); setV("e2", ap === "pm" ? tm.txt : ""); done.push("End: " + tm.txt + " " + ap.toUpperCase()); }
+        });
       }
       else if (HOURS[g.key]) { var n = num(t); if (n != null) { setV(g.key, String(n)); done.push(HOURS[g.key] + ": " + n); } }
       else if (g.key === "wo") { var w = digitsOnly(t); if (w) { setV("wo", w); done.push("Work Order #: " + w); } }
@@ -280,7 +286,7 @@
   (tabs ? tabs.parentNode : row.parentNode).insertBefore(panel, tabs ? tabs.nextSibling : row);
 
   var EXAMPLES = PAGE === "ts"
-    ? ["Date today. Start 7:30 AM. End 4 PM.", "Regular hours 8. Overtime 2. Work order 48213.", "Description confined space attendant at Point Aconi."]
+    ? ["Date today. Start 7:30 AM to 4 PM.", "Regular hours 8. Overtime 2. Work order 48213.", "Description confined space attendant at Point Aconi."]
     : ["Rate 50 cents a kilometre.", "Trip from Sydney to Point Aconi, 45 kilometres, work order 48213, date today.", "Supper total 32.40, HST 4.23, date yesterday.", "Advance 100."];
   function exHtml() { return '<p class="vex">Say things like:' + EXAMPLES.map(function (e) { return "<span>\u201c" + e + "\u201d</span>"; }).join("") + "</p>"; }
   function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
