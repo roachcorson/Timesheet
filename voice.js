@@ -126,7 +126,7 @@
     ["pibot", ["pib overtime", "pib ot", "p i b overtime", "p i b ot"]],
     ["pibdt", ["pib double time", "pib dt", "p i b double time", "p i b dt"]],
     ["desc", ["description", "work description", "work done", "notes"]],
-    ["auth", ["auth", "authorized by", "authorised by", "approved by", "supervisor"]]
+    ["auth", ["auth", "authentication", "authenticated by", "authentication by", "authorized by", "authorised by", "approved by", "supervisor"]]
   ];
   var HOURS = { reg: "Reg Hours", rev: "Revenue Hours", ot: "OT Hours", dt: "DT Hours", tib: "TIB Hours", pib: "PIB Hours", pibot: "PIB OT", pibdt: "PIB DT" };
 

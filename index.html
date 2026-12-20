@@ -250,5 +250,5 @@ document.getElementById("sigfile")&&document.getElementById("sigfile").addEventL
 setInterval(refresh,1500);refresh();
 })();
 </script><!--/sigpad--><script>/* screen colours switch */(function(){var bs=document.querySelectorAll(".theme button");function cur(){return document.documentElement.getAttribute("data-theme")==="dark"?"dark":"light"}function mark(){var c=cur();bs.forEach(function(b){b.setAttribute("aria-pressed",b.dataset.t===c?"true":"false")})}bs.forEach(function(b){b.addEventListener("click",function(){document.documentElement.setAttribute("data-theme",b.dataset.t);try{localStorage.setItem("sc-theme",b.dataset.t)}catch(e){}mark()})});addEventListener("storage",function(e){if(e.key==="sc-theme"&&e.newValue){document.documentElement.setAttribute("data-theme",e.newValue);mark()}});mark()})()</script>
-<script src="voice.js"></script>
+<script src="voice.js?v=3"></script>
 </body></html>
