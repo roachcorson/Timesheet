@@ -280,7 +280,7 @@
   (tabs ? tabs.parentNode : row.parentNode).insertBefore(panel, tabs ? tabs.nextSibling : row);
 
   var EXAMPLES = PAGE === "ts"
-    ? ["Date today. Start 7:30 AM. End 4 PM.", "Regular hours 8. Overtime 2. Work order 48213.", "Description confined space standby at Point Aconi."]
+    ? ["Date today. Start 7:30 AM. End 4 PM.", "Regular hours 8. Overtime 2. Work order 48213.", "Description confined space attendant at Point Aconi."]
     : ["Rate 50 cents a kilometre.", "Trip from Sydney to Point Aconi, 45 kilometres, work order 48213, date today.", "Supper total 32.40, HST 4.23, date yesterday.", "Advance 100."];
   function exHtml() { return '<p class="vex">Say things like:' + EXAMPLES.map(function (e) { return "<span>\u201c" + e + "\u201d</span>"; }).join("") + "</p>"; }
   function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
