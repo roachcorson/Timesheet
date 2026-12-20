@@ -7,7 +7,7 @@
 <meta name="theme-color" content="#0f034e">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Timesheet">
+<meta name="apple-mobile-web-app-title" content="Safety Check">
 <style>
 :root{--bg:#eceef4;--band:#fff;--field:#fff;--ink:#0b0b12;--mute:#454a5c;--line:#0f034e;--rule:#8b91b0;--navy:#0f034e;--label:#0f034e;--chip:#e4e7f6;--tot:#0f034e;--tot-edge:#0f034e;--cta:#0f034e;--cta-ink:#fff;--hot:#fff3b0;--ring:#0f034e;--pad:#fff;--ls:-8px;--gl:max(16px,env(safe-area-inset-left,0px));--gr:max(16px,env(safe-area-inset-right,0px));color-scheme:light}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#000;--band:#000;--field:#0c0e14;--ink:#fff;--mute:#bcc2d4;--line:#8d98c4;--rule:#5a628f;--navy:#a9b6ff;--label:#d3d9ff;--chip:#1a1f3d;--tot:#17116a;--tot-edge:#a9b6ff;--cta:#a9b6ff;--cta-ink:#0f034e;--hot:#262100;--ring:#f1cc01;--pad:#f1f2f6;--ls:0px;color-scheme:dark}}
@@ -99,7 +99,7 @@ button:active{transform:translateY(1px);filter:brightness(.92)}
 <div class="actions"><button id="send">Email PDF</button><button class="alt" id="dl">Download PDF</button><button class="alt" id="new">Start new timesheet</button></div>
 <div class="msg" id="msg" role="status"></div>
 </div></div>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="jspdf.umd.min.js"></script>
 <script>
 const $=id=>document.getElementById(id);
 const ROWS=[["TOTAL HRS:","total"],["Reg Hours","reg"],["Revenue Hours","rev"],["Work Order #","wo"],["OT Hours","ot"],["DT Hours","dt"],["TIB Hours","tib"],["PIB Hours","pib"],["PIB OT","pibot"],["PIB DT","pibdt"]];
@@ -111,7 +111,7 @@ $("tbl").innerHTML=ROWS.map(([l,id],i)=>`<div class="${i?"":"tot"}"><span>${l}</
 const lns=()=>[...document.querySelectorAll(".ln")];
 const store={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
 let sigDirty=false,manualTotal=false,manualReg=false;
-function fresh(keepTo){const auth=$("auth").value;IDS.forEach(i=>$(i).value=DEF[i]||"");lns().forEach(l=>l.value="");if(keepTo){$("auth").value=auth}clearSig();manualTotal=manualReg=false}
+function fresh(keepTo){const auth=$("auth").value,nm=$("name").value;IDS.forEach(i=>$(i).value=DEF[i]||"");lns().forEach(l=>l.value="");if(keepTo){$("auth").value=auth;$("name").value=nm}clearSig();manualTotal=manualReg=false}
 function save(){const d={};IDS.forEach(i=>d[i]=$(i).value);d.lines=lns().map(l=>l.value);d.mt=manualTotal;d.mr=manualReg;store.set("ts-v2",JSON.stringify(d))}
 function load(){let d=null;try{d=JSON.parse(store.get("ts-v2"))}catch(e){}if(!d){fresh();return}IDS.forEach(i=>$(i).value=d[i]||"");lns().forEach((l,i)=>l.value=(d.lines||[])[i]||"");manualTotal=!!d.mt;manualReg=!!d.mr}
 function pt(v){v=(v||"").trim();const m=v.match(/^(\d{1,2})(?:[:.](\d{1,2}))?$/);return m?(+m[1]%12)+(m[2]?+m[2]/(m[2].length==1?10:60)*(m[2].length==1?1:1):0):null}
@@ -126,27 +126,32 @@ function pos(e){const r=cv.getBoundingClientRect();return[(e.clientX-r.left)*2,(
 cv.addEventListener("pointerdown",e=>{drawing=true;cv.setPointerCapture(e.pointerId);const[x,y]=pos(e);cx.beginPath();cx.moveTo(x,y)});
 cv.addEventListener("pointermove",e=>{if(!drawing)return;const[x,y]=pos(e);cx.lineTo(x,y);cx.stroke();sigDirty=true});
 ["pointerup","pointercancel"].forEach(n=>cv.addEventListener(n,()=>drawing=false));
-function clearSig(){cx.clearRect(0,0,cv.width,cv.height);sigDirty=false}
+const SIGKEY="ts-sig";
+function saveSig(){store.set(SIGKEY,sigDirty?cv.toDataURL("image/png"):"")}
+function loadSig(){const s=store.get(SIGKEY);if(!s)return;const i=new Image();i.onload=()=>{const k=Math.min(cv.width/i.width,cv.height/i.height),w=i.width*k,h=i.height*k;cx.clearRect(0,0,cv.width,cv.height);cx.drawImage(i,(cv.width-w)/2,(cv.height-h)/2,w,h);sigDirty=true};i.src=s}
+cv.addEventListener("pointerup",()=>{if(sigDirty)saveSig()});
+function clearSig(){cx.clearRect(0,0,cv.width,cv.height);sigDirty=false;saveSig()}
 $("clr").onclick=clearSig;
 $("upl").onclick=()=>$("sigfile").click();
 $("sigfile").onchange=e=>{const file=e.target.files[0];e.target.value="";if(!file)return;const r=new FileReader();r.onload=()=>{const i=new Image();i.onload=()=>{cx.clearRect(0,0,cv.width,cv.height);const sc=Math.min(cv.width/i.width,cv.height/i.height),w=i.width*sc,h=i.height*sc;cx.drawImage(i,(cv.width-w)/2,(cv.height-h)/2,w,h);
 try{const d=cx.getImageData(0,0,cv.width,cv.height),p=d.data;for(let k=0;k<p.length;k+=4){if(p[k]>235&&p[k+1]>235&&p[k+2]>235)p[k+3]=0}cx.putImageData(d,0,0)}catch(err){}
-sigDirty=true;say("Signature added.")};i.onerror=()=>say("That file could not be read as an image.");i.src=r.result};r.readAsDataURL(file)};
+sigDirty=true;saveSig();say("Signature added.")};i.onerror=()=>say("That file could not be read as an image.");i.src=r.result};r.readAsDataURL(file)};
 // pdf (landscape letter, coordinates scaled from the original sheet)
 function buildPdf(){const{jsPDF}=window.jspdf;const D=new jsPDF({orientation:"landscape",unit:"pt",format:"letter",compress:true});const k=.6387,X=v=>v*k;
 const ln=(x1,y,x2,w)=>{D.setLineWidth(w||.7);D.line(X(x1),X(y),X(x2),X(y))},tx=(t,x,y,o)=>D.text(String(t),X(x),X(y),o);
+const fitTx=(t,x,y,maxw,size,min,o)=>{t=String(t||"").trim();if(!t)return;let f=size;D.setFontSize(f);while(f>min&&D.getTextWidth(t)>X(maxw)){f-=.25;D.setFontSize(f)}if(D.getTextWidth(t)>X(maxw)){while(t.length>1&&D.getTextWidth(t+"...")>X(maxw))t=t.slice(0,-1);t=t.trimEnd()+"..."}tx(t,x,y,o);D.setFontSize(size)};
 D.setFont("times","bold");D.setFontSize(12);
 try{D.addImage(document.querySelector(".logo").src,"PNG",X(80),X(84),X(200),X(200*472/1368))}catch(e){}
 D.setFont("times","bold");D.setFontSize(15);tx("TIMESHEET",670,155,{align:"center"});ln(78,190,1040,1.2);
-D.setFontSize(11);tx("NAME:",80,227);tx($("name").value,222,227);ln(217,232,568);
+D.setFontSize(11);tx("NAME:",80,227);fitTx($("name").value,222,227,342,11,8);ln(217,232,568);
 tx("DATE:",655,227);const dv=$("date").value;tx(dv?new Date(dv+"T00:00").toLocaleDateString("en-CA",{month:"short",day:"numeric",year:"numeric"}):"",716,227);ln(713,232,1040);
 [[415,478,"PM","s1"],[510,570,"AM","s2"],[655,718,"AM","e1"],[760,903,"PM","e2"]].forEach(([a,b,l,id])=>{ln(a,295,b);tx($(id).value,(a+b)/2,290,{align:"center"});tx(l,b+2,290)});
 ln(78,311,1040,1.2);
 const ys=[352,376,401,425,449,474,498,522,546,570,601,632,662];ys.forEach(y=>ln(78,y,714));
-D.setFont("times","normal");D.setFontSize(10);lns().forEach((l,i)=>{if(l.value)tx(l.value,80,ys[i+1]-4)});
+D.setFont("times","normal");D.setFontSize(10);lns().forEach((l,i)=>{if(l.value)fitTx(l.value,80,ys[i+1]-4,630,10,7)});
 D.setFont("times","bold");D.setFontSize(10);const rh=24.9;
 ROWS.forEach(([l,id],i)=>{const y=352+i*rh;if(!i){D.setFillColor(200);D.rect(X(760),X(y),X(142),X(rh),"F")}D.setLineWidth(.7);D.rect(X(760),X(y),X(142),X(rh));D.rect(X(902),X(y),X(138),X(rh));tx(l,764,y+17);tx($(id).value,1036,y+17,{align:"right"})});
-D.setFontSize(11);tx("Signature:",80,698);ln(217,693,508);tx("AUTH:",655,698);tx($("auth").value,716,692);ln(713,693,1040);
+D.setFontSize(11);tx("Signature:",80,698);ln(217,693,508);tx("AUTH:",655,698);fitTx($("auth").value,716,692,320,11,8);ln(713,693,1040);
 if(sigDirty){try{D.addImage(cv.toDataURL("image/png"),"PNG",X(222),X(640),X(280),X(50))}catch(e){}}
 return D}
 function fname(){const dv=$("date").value||new Date().toISOString().slice(0,10);return"Timesheet_"+dv+".pdf"}
@@ -156,8 +161,9 @@ $("send").onclick=async()=>{try{const D=buildPdf(),blob=D.output("blob"),f=new F
 if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:subj.trim(),text:"Timesheet attached."});say("Choose your mail app, add the address and send.")}
 else{D.save(fname());location.href="mailto:?subject="+encodeURIComponent(subj.trim())+"&body="+encodeURIComponent("Timesheet PDF attached.");say("PDF downloaded. Attach it in the email that opened.")}}
 catch(e){if(e&&e.name!="AbortError")say("Could not send. Use Download PDF, then attach it to an email.")}};
-$("new").onclick=()=>{fresh(true);save();say("Started a new timesheet. Name and date are blank.")};
-load();calc();size();addEventListener("resize",size);
+$("new").onclick=()=>{const b=$("new");if(b.dataset.arm!=="1"){b.dataset.arm="1";b.textContent="Tap again to clear the timesheet";clearTimeout(b._t);b._t=setTimeout(()=>{b.dataset.arm="";b.textContent="Start new timesheet"},4000);return}
+b.dataset.arm="";b.textContent="Start new timesheet";fresh(true);calc();save();say("Started a new timesheet. Your name and AUTH were kept.")};
+load();calc();size();loadSig();addEventListener("resize",size);
 if("serviceWorker" in navigator){addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(()=>{}))}
 </script>
 <script data-sigpad>
@@ -215,7 +221,7 @@ if(x1<0){close();return}
 const pad=8*S();x0=Math.max(0,x0-pad);y0=Math.max(0,y0-pad);x1=Math.min(big.width,x1+pad);y1=Math.min(big.height,y1+pad);
 const w=x1-x0,h=y1-y0,sx=small.getContext("2d"),k=Math.min(small.width*.92/w,small.height*.86/h);
 sx.clearRect(0,0,small.width,small.height);sx.drawImage(big,x0,y0,w,h,(small.width-w*k)/2,(small.height-h*k)/2,w*k,h*k);
-try{sigDirty=true}catch(e){}refresh();close()}
+try{sigDirty=true;saveSig()}catch(e){}refresh();close()}
 function refresh(){let has=false;try{has=sigDirty}catch(e){}tap.classList.toggle("has",has);tap.querySelector("span").textContent=has?"Tap to sign again":"Tap to sign"}
 tap.addEventListener("click",open);
 ov.querySelector(".sclear").addEventListener("click",()=>{bx.clearRect(0,0,big.width,big.height);inked=false});
