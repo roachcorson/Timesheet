@@ -14,21 +14,19 @@
   var STEPS = PAGE === "ts" ? [
     { t: "Welcome", b: "This quick tour shows you how to fill in and send your timesheet. It takes about a minute." },
     { el: [".tabs"], t: "Two forms", b: "Switch between your Timesheet and Expenses here." },
-    { el: [".vmic"], t: "Fill it by voice", b: "Tap the mic and say your day, like \u201cStart 7:30 AM to 4 PM. Regular hours 8. Work order 48213.\u201d Tap again to stop, then check what it filled." },
-    { el: [".times"], t: "Or type it", b: "Type your start and end time beside AM or PM, then your work description underneath." },
+    { el: [".times"], t: "Times", b: "Type your start and end time beside AM or PM, then your work description underneath." },
     { el: [".tot", "#tbl > div:nth-child(3)"], t: "Hours", b: "Enter your hours in each box. TOTAL HRS adds itself up." },
     { el: [".sigwrap", ".sigbtns"], t: "Sign", b: "Tap Sign with finger to sign on a big screen, or attach a picture of your signature. It stays saved until you clear it." },
     { el: ["#send"], t: "Send it", b: "Tap Email PDF, pick your mail app, type the office address and send. Your timesheet goes as a PDF." },
-    { el: [".tabs a:last-child", ".tabs"], t: "Expenses", b: "Mileage, meals, hotel and receipt photos go on the Expenses tab. It has its own short tour the first time you open it." },
-    { t: "You\u2019re set", b: "Everything you type is saved on this phone until you tap Start new timesheet. You can replay this tour from the bottom of the page." }
+    { el: [".tabs a:last-child", ".tabs"], t: "Expenses", b: "Mileage, meals, hotel and receipt photos go on the Expenses tab. Tap Show me to see how it works.", go: "expenses.html#tour", nextLabel: "Show me" }
   ] : [
     { t: "Expenses", b: "This quick tour shows you how to claim mileage, meals and other expenses." },
     { el: [".trow"], t: "Your km rate", b: "Enter your rate per km once. It\u2019s kept for your next expense form." },
     { el: ["#mr0"], t: "Trips", b: "Fill in each trip: from, to, work order, date and kilometres. The trip total works itself out. Tap Add trip for more." },
     { el: ["#expfold summary"], t: "Meals, hotel and receipts", b: "Tap here to open it. Add each item with its HST and total, and take a photo of each receipt. Every receipt is added to the PDF." },
     { el: [".totals"], t: "Totals", b: "Gross total and amount due add themselves up. Enter an advance if you got one." },
-    { el: [".vmic"], t: "Say it instead", b: "Tap the mic and say something like \u201cTrip from Sydney to Point Aconi, 45 kilometres, work order 48213.\u201d" },
-    { el: ["#send"], t: "Send it", b: "Sign, then tap Email PDF. Your receipts are included as extra pages." }
+    { el: ["#send"], t: "Send it", b: "Sign, then tap Email PDF. Your receipts are included as extra pages." },
+    { t: "You\u2019re set", b: "Everything you type is saved on this phone until you start a new form. You can replay either tour from the bottom of its page." }
   ];
 
   /* ---------- styles ---------- */
@@ -101,7 +99,7 @@
     card.querySelector(".tb").textContent = step.b;
     card.querySelector(".tback").hidden = idx === 0;
     card.querySelector(".tskip").hidden = idx === STEPS.length - 1;
-    card.querySelector(".tnext").textContent = idx === 0 ? "Start" : (idx === STEPS.length - 1 ? "Done" : "Next");
+    card.querySelector(".tnext").textContent = step.nextLabel || (idx === 0 ? "Start" : (idx === STEPS.length - 1 ? "Done" : "Next"));
     card.querySelector(".tdots").innerHTML = STEPS.map(function (_, k) { return '<i class="' + (k === idx ? "on" : "") + '"></i>'; }).join("");
     var e = firstEl(step);
     if (e) {
@@ -122,7 +120,11 @@
     ov.hidden = true; document.body.style.overflow = prevOverflow;
     store.set(KEY, "1"); window.scrollTo(0, 0);
   }
-  ov.querySelector(".tnext").addEventListener("click", function () { if (idx < STEPS.length - 1) go(idx + 1); else close(); });
+  ov.querySelector(".tnext").addEventListener("click", function () {
+    var step = STEPS[idx];
+    if (step.go) { store.set(KEY, "1"); location.href = step.go; return; }
+    if (idx < STEPS.length - 1) go(idx + 1); else close();
+  });
   ov.querySelector(".tback").addEventListener("click", function () { if (idx > 0) go(idx - 1); });
   ov.querySelector(".tskip").addEventListener("click", close);
   ov.addEventListener("keydown", function (e) {
@@ -142,5 +144,8 @@
   }
 
   window.startTour = open;
-  if (!store.get(KEY)) setTimeout(open, 600);
+  // runs the first time this form is opened, or when the timesheet tour hands over to it
+  var handed = location.hash === "#tour";
+  if (handed) { try { history.replaceState(null, "", location.pathname + location.search); } catch (e) { } }
+  if (handed || !store.get(KEY)) setTimeout(open, 600);
 })();
