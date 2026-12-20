@@ -12,21 +12,21 @@
   };
 
   var STEPS = PAGE === "ts" ? [
-    { t: "Welcome", b: "This quick tour shows you how to fill in and send your timesheet. It takes about a minute." },
+    { t: "Welcome", b: "This quick tour shows you how to fill in and send your timesheet and expenses. It takes about a minute." },
     { el: [".tabs"], t: "Two forms", b: "Switch between your Timesheet and Expenses here." },
     { el: [".times"], t: "Times", b: "Type your start and end time beside AM or PM, then your work description underneath." },
     { el: [".tot", "#tbl > div:nth-child(3)"], t: "Hours", b: "Enter your hours in each box. TOTAL HRS adds itself up." },
-    { el: [".sigwrap", ".sigbtns"], t: "Sign", b: "Tap Sign with finger to sign on a big screen, or attach a picture of your signature. It stays saved until you clear it." },
-    { el: ["#send"], t: "Send it", b: "Tap Email PDF, pick your mail app, type the office address and send. Your timesheet goes as a PDF." },
+    { el: [".sigwrap", ".sigbtns"], small: [".sigbtns"], t: "Sign", b: "Tap Sign with finger to sign on a big screen, or attach a picture of your signature. It stays saved until you clear it." },
+    { el: ["#send", "#dl"], t: "Send or save it", b: "Tap Email PDF, pick your mail app, type the office address and send. Or tap Download PDF to save a copy on your phone." },
     { el: [".tabs a:last-child", ".tabs"], t: "Expenses", b: "Mileage, meals, hotel and receipt photos go on the Expenses tab. Tap Show me to see how it works.", go: "expenses.html#tour", nextLabel: "Show me" }
   ] : [
     { t: "Expenses", b: "This quick tour shows you how to claim mileage, meals and other expenses." },
     { el: [".trow"], t: "Your km rate", b: "Enter your rate per km once. It\u2019s kept for your next expense form." },
-    { el: ["#mr0"], t: "Trips", b: "Fill in each trip: from, to, work order, date and kilometres. The trip total works itself out. Tap Add trip for more." },
+    { el: ["#mr0"], small: ["#mr0 .ihead", "#mr0 .igrid > div:nth-child(2)"], t: "Trips", b: "Fill in each trip: from, to, work order, date and kilometres. The trip total works itself out. Tap Add trip for more." },
     { el: ["#expfold summary"], t: "Meals, hotel and receipts", b: "Tap here to open it. Add each item with its HST and total, and take a photo of each receipt. Every receipt is added to the PDF." },
-    { el: [".totals"], t: "Totals", b: "Gross total and amount due add themselves up. Enter an advance if you got one." },
-    { el: ["#send"], t: "Send it", b: "Sign, then tap Email PDF. Your receipts are included as extra pages." },
-    { t: "You\u2019re set", b: "Everything you type is saved on this phone until you start a new form. You can replay either tour from the bottom of its page." }
+    { el: [".totals"], small: [".totals .sum.big"], t: "Totals", b: "Gross total and amount due add themselves up. Enter an advance if you got one." },
+    { el: ["#send", "#dl"], t: "Send or save it", b: "Sign, then tap Email PDF to send it, or Download PDF to save a copy on your phone. Your receipts are included as extra pages." },
+    { t: "You\u2019re set", b: "Everything you type is saved on this phone until you start a new form." }
   ];
 
   /* ---------- styles ---------- */
@@ -48,9 +48,7 @@
     ".tour .tdots{display:flex;gap:6px;margin-top:12px;justify-content:center}" +
     ".tour .tdots i{width:7px;height:7px;border-radius:50%;background:var(--rule)}" +
     ".tour .tdots i.on{background:var(--label)}" +
-    "@media (prefers-reduced-motion:reduce){.tour .thole,.tour .tcard{transition:none}}" +
-    ".tourlink{display:flex;justify-content:center;margin:4px 0 8px}" +
-    ".tourlink button{min-height:44px;padding:6px 12px;border:0;background:transparent;color:var(--mute);font-size:15px;font-weight:700;text-decoration:underline}";
+    "@media (prefers-reduced-motion:reduce){.tour .thole,.tour .tcard{transition:none}}";
   document.head.appendChild(st);
 
   /* ---------- markup ---------- */
@@ -61,12 +59,17 @@
     '<div class="tbtns"><button type="button" class="alt tskip">Skip tour</button><button type="button" class="alt tback">Back</button><button type="button" class="tnext">Next</button></div><div class="tdots"></div></div>';
   document.body.appendChild(ov);
   var hole = ov.querySelector(".thole"), card = ov.querySelector(".tcard");
-  var idx = 0, prevOverflow = "";
+  var idx = 0, prevOverflow = "", prevPad = "";
 
   function targetRect(step) {
     if (!step.el) return null;
+    var r = unionOf(step.el);
+    if (r && step.small && (r.bottom - r.top) + card.offsetHeight + 54 > window.innerHeight) r = unionOf(step.small) || r;
+    return r;
+  }
+  function unionOf(list) {
     var r = null;
-    step.el.forEach(function (sel) {
+    list.forEach(function (sel) {
       var e = $(sel); if (!e) return;
       var b = e.getBoundingClientRect(); if (!b.width && !b.height) return;
       if (!r) r = { top: b.top, left: b.left, right: b.right, bottom: b.bottom };
@@ -74,7 +77,7 @@
     });
     return r;
   }
-  function firstEl(step) { if (!step.el) return null; for (var i = 0; i < step.el.length; i++) { var e = $(step.el[i]); if (e && e.getBoundingClientRect().height) return e; } return null; }
+  function firstEl(step) { if (!step.el) return null; var t = targetRect(step); if (!t) return null; for (var i = 0; i < step.el.length; i++) { var e = $(step.el[i]); if (e && e.getBoundingClientRect().height) return e; } return null; }
 
   function place() {
     var step = STEPS[idx], r = targetRect(step), vh = window.innerHeight, pad = 8;
@@ -104,20 +107,21 @@
     var e = firstEl(step);
     if (e) {
       // bring the spot into view, leaving room for the card
-      var r = targetRect(step), mid = (r.top + r.bottom) / 2, want = window.innerHeight * 0.34;
-      if (r.bottom - r.top > window.innerHeight * 0.45) want = window.innerHeight * 0.3 + (r.bottom - r.top) / 2 - window.innerHeight * 0.18;
-      window.scrollBy(0, mid - want);
+      // scroll so the highlighted part and the card below it sit together, centred when there's room
+      var r = targetRect(step), vh = window.innerHeight, total = (r.bottom - r.top) + 16 + 14 + card.offsetHeight;
+      var wantTop = total + 24 <= vh ? Math.max(20, (vh - total) / 2) : 20;
+      window.scrollBy(0, r.top - wantTop);
     }
     place();
     requestAnimationFrame(place);
     card.querySelector(".tnext").focus({ preventScroll: true });
   }
   function open() {
-    prevOverflow = document.body.style.overflow; document.body.style.overflow = "hidden";
+    prevOverflow = document.body.style.overflow; document.body.style.overflow = "hidden"; prevPad = document.body.style.paddingBottom; document.body.style.paddingBottom = "75vh";
     ov.hidden = false; go(0);
   }
   function close() {
-    ov.hidden = true; document.body.style.overflow = prevOverflow;
+    ov.hidden = true; document.body.style.overflow = prevOverflow; document.body.style.paddingBottom = prevPad;
     store.set(KEY, "1"); window.scrollTo(0, 0);
   }
   ov.querySelector(".tnext").addEventListener("click", function () {
@@ -133,15 +137,6 @@
     else if (e.key === "ArrowLeft") ov.querySelector(".tback").click();
   });
   window.addEventListener("resize", function () { if (!ov.hidden) place(); });
-
-  /* ---------- replay link at the bottom ---------- */
-  var anchor = $(".theme") || $("#msg");
-  if (anchor) {
-    var p = document.createElement("div"); p.className = "tourlink";
-    p.innerHTML = '<button type="button">Show the tour again</button>';
-    anchor.parentNode.insertBefore(p, anchor.nextSibling);
-    p.querySelector("button").addEventListener("click", open);
-  }
 
   window.startTour = open;
   // runs the first time this form is opened, or when the timesheet tour hands over to it
