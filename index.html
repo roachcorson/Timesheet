@@ -168,7 +168,9 @@ ROWS.forEach(([l,id],i)=>{const y=352+i*rh;if(!i){D.setFillColor(200);D.rect(X(7
 D.setFontSize(11);tx("Signature:",80,698);ln(217,702,508);tx("AUTH:",655,698);fitTx($("auth").value,716,698,320,11,8);ln(713,702,1040);
 if(sigDirty)placeSig(D,X(224),X(702),X(280),X(48));
 return D}
-function fname(){const dv=$("date").value||new Date().toISOString().slice(0,10);return"Timesheet_"+dv+".pdf"}
+function fileStamp(){const n=new Date(),p=x=>String(x).padStart(2,"0");return{day:n.getFullYear()+"-"+p(n.getMonth()+1)+"-"+p(n.getDate()),time:p(n.getHours())+p(n.getMinutes())+p(n.getSeconds())}}
+function fileName(kind,day){const s=fileStamp(),who=($("name").value||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^A-Za-z0-9]+/g,"-").replace(/^-|-$/g,"").slice(0,30);return[kind,day||s.day,who,s.time].filter(Boolean).join("_")+".pdf"}
+function fname(){return fileName("Timesheet",$("date").value)}
 function say(t){$("msg").textContent=t}
 $("dl").onclick=()=>{try{buildPdf().save(fname());say("PDF saved to your device.")}catch(e){say("Could not create the PDF. Check your connection and try again.")}};
 $("send").onclick=async()=>{try{const D=buildPdf(),blob=D.output("blob"),f=new File([blob],fname(),{type:"application/pdf"}),subj="Timesheet "+($("date").value||"")+" "+$("name").value;

@@ -281,7 +281,9 @@ const sy=b+122;D.setFontSize(10);
 if(sigDirty)placeSig(D,120,sy+2,205,32);
 receipts.forEach((r,i)=>{D.addPage("letter","portrait");D.setFont("helvetica","bold");D.setFontSize(13);tx("Receipt "+(i+1)+" of "+receipts.length,L,48);D.setFont("helvetica","normal");D.setFontSize(10);tx(fit([v("name"),v("dates")].filter(Boolean).join("   "),RT-L-160),RT,48,{align:"right"});ln(L,58,RT,1);const mw=RT-L,mh=792-72-40,k=Math.min(mw/r.w,mh/r.h),w=r.w*k,h=r.h*k;try{D.addImage(r.src,"JPEG",L+(mw-w)/2,72,w,h)}catch(e){}});
 return D}
-function fname(){const d=$("s1date").value||new Date().toISOString().slice(0,10);return"Expenses_"+d+".pdf"}
+function fileStamp(){const n=new Date(),p=x=>String(x).padStart(2,"0");return{day:n.getFullYear()+"-"+p(n.getMonth()+1)+"-"+p(n.getDate()),time:p(n.getHours())+p(n.getMinutes())+p(n.getSeconds())}}
+function fileName(kind,day){const s=fileStamp(),who=($("name").value||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^A-Za-z0-9]+/g,"-").replace(/^-|-$/g,"").slice(0,30);return[kind,day||s.day,who,s.time].filter(Boolean).join("_")+".pdf"}
+function fname(){return fileName("Expenses",$("s1date").value)}
 function say(t){$("msg").textContent=t}
 $("dl").onclick=()=>{try{buildPdf().save(fname());say("PDF saved to your device.")}catch(e){say("Could not create the PDF. Check your connection and try again.")}};
 $("send").onclick=async()=>{try{const D=buildPdf(),blob=D.output("blob"),f=new File([blob],fname(),{type:"application/pdf"}),subj=("Expenses "+v2("dates")+" "+v2("name")).trim();
