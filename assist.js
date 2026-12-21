@@ -143,6 +143,6 @@
       ask(found, function () { orig.call(self, ev); });
     };
   }
-  guard("send"); guard("dl");
+  guard("send");
   window.timesheetProblems = problems; // for testing
 })();
