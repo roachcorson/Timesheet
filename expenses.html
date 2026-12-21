@@ -317,7 +317,7 @@ const css=`.sigwrap{position:relative}
 .sigx{position:absolute;left:6%;bottom:calc(22% + 6px);color:#959db5;font:700 28px/1 system-ui,Arial,sans-serif;pointer-events:none}
 .sighint{position:absolute;left:0;right:0;top:14px;text-align:center;color:#525a72;font:500 15px/1.3 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;pointer-events:none;padding:0 12px}
 @media (orientation:landscape){.sighint{display:none}}`;
-const st=document.createElement("style");st.textContent=css;document.head.appendChild(st);
+const st=document.createElement("style");st.textContent=css+".sigbar .sundo{min-width:52px;padding:8px 10px;display:grid;place-items:center}.sigbar .sundo:disabled{opacity:.35}@media (max-width:440px){.sigbar h2{display:none}.sigbar .sclear{margin-left:auto}}";document.head.appendChild(st);
 // cover the small box with a tap target
 const wrap=document.createElement("div");wrap.className="sigwrap";small.parentNode.insertBefore(wrap,small);wrap.appendChild(small);
 const tap=document.createElement("button");tap.type="button";tap.className="sigtap";tap.innerHTML="<span>Tap to sign</span>";tap.setAttribute("aria-label","Open the signing screen");wrap.appendChild(tap);
@@ -328,20 +328,31 @@ row.insertBefore(sb,row.firstChild);row.insertBefore(upl,clr);upl.textContent="A
 const label=document.querySelector('label[for="sig"]');if(label)label.htmlFor="";
 // the full-screen pad
 const ov=document.createElement("div");ov.className="sigov";ov.hidden=true;ov.setAttribute("role","dialog");ov.setAttribute("aria-modal","true");ov.setAttribute("aria-label","Sign with your finger");
-ov.innerHTML='<div class="sigbar"><h2>Sign here</h2><button type="button" class="sclear">Clear</button><button type="button" class="scancel">Cancel</button><button type="button" class="done">Done</button></div><div class="sigarea"><div class="sighint">Sign with your finger. Turn your phone sideways for more room.</div><span class="sigx">&times;</span><div class="sigline"></div><canvas aria-label="Signing area"></canvas></div>';
+ov.innerHTML='<div class="sigbar"><h2>Sign here</h2><button type="button" class="sclear">Clear</button><button type="button" class="sundo" aria-label="Undo last stroke" title="Undo last stroke" disabled><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg></button><button type="button" class="scancel">Cancel</button><button type="button" class="done">Done</button></div><div class="sigarea"><div class="sighint">Sign with your finger. Turn your phone sideways for more room.</div><span class="sigx">&times;</span><div class="sigline"></div><canvas aria-label="Signing area"></canvas></div>';
 document.body.appendChild(ov);
 const big=ov.querySelector("canvas"),bx=big.getContext("2d"),area=ov.querySelector(".sigarea");
-let drawing=false,inked=false,last=null,prevOverflow="";
+let drawing=false,inked=false,prevOverflow="",strokes=[],cur=null;
 const S=()=>Math.min(window.devicePixelRatio||1,3);
-function fit(){const r={width:area.clientWidth,height:area.clientHeight},keep=inked?big.toDataURL():null,ow=big.width,oh=big.height;
-big.width=Math.max(1,Math.round(r.width*S()));big.height=Math.max(1,Math.round(r.height*S()));pen();
-if(keep){const i=new Image();i.onload=()=>{const k=Math.min(big.width/ow,big.height/oh);bx.drawImage(i,0,0,ow*k,oh*k)};i.src=keep}}
-function pen(){bx.lineCap="round";bx.lineJoin="round";bx.strokeStyle="#111";bx.lineWidth=2.6*S()}
-function pt(e){const r=big.getBoundingClientRect();return[(e.clientX-r.left)*S(),(e.clientY-r.top)*S()]}
-big.addEventListener("pointerdown",e=>{e.preventDefault();drawing=true;big.setPointerCapture(e.pointerId);last=pt(e);bx.beginPath();bx.arc(last[0],last[1],bx.lineWidth/2,0,7);bx.fillStyle="#111";bx.fill();inked=true});
-big.addEventListener("pointermove",e=>{if(!drawing)return;e.preventDefault();const evs=e.getCoalescedEvents?e.getCoalescedEvents():[e];for(const ev of evs){const p=pt(ev);bx.beginPath();bx.moveTo(last[0],last[1]);bx.lineTo(p[0],p[1]);bx.stroke();last=p}});
-["pointerup","pointercancel"].forEach(n=>big.addEventListener(n,()=>{drawing=false}));
-function open(){prevOverflow=document.body.style.overflow;document.body.style.overflow="hidden";ov.hidden=false;inked=false;fit();bx.clearRect(0,0,big.width,big.height);ov.querySelector(".done").focus();addEventListener("resize",fit)}
+const BASE=2.7; // pen width in screen points
+const undoBtn=ov.querySelector(".sundo");
+function fit(){big.width=Math.max(1,Math.round(area.clientWidth*S()));big.height=Math.max(1,Math.round(area.clientHeight*S()));redraw()}
+function pen(w){bx.lineCap="round";bx.lineJoin="round";bx.strokeStyle="#111";bx.fillStyle="#111";bx.lineWidth=w*S()}
+// each stroke is drawn as smooth curves through the midpoints between finger positions
+function seg(s,i){const k=S(),p=s[i];
+ if(i===0){pen(p.w);bx.beginPath();bx.arc(p.x*k,p.y*k,p.w*k/2,0,7);bx.fill();return}
+ const a=s[i-1],m1=[(a.x+p.x)/2,(a.y+p.y)/2],m0=i>=2?[(s[i-2].x+a.x)/2,(s[i-2].y+a.y)/2]:[a.x,a.y];
+ pen((a.w+p.w)/2);bx.beginPath();bx.moveTo(m0[0]*k,m0[1]*k);bx.quadraticCurveTo(a.x*k,a.y*k,m1[0]*k,m1[1]*k);bx.stroke()}
+function tail(s){if(s.length<2)return;const k=S(),a=s[s.length-2],p=s[s.length-1];pen(p.w);bx.beginPath();bx.moveTo((a.x+p.x)/2*k,(a.y+p.y)/2*k);bx.lineTo(p.x*k,p.y*k);bx.stroke()}
+function redraw(){bx.clearRect(0,0,big.width,big.height);strokes.forEach(s=>{for(let i=0;i<s.length;i++)seg(s,i);tail(s)});inked=strokes.length>0;if(undoBtn)undoBtn.disabled=!inked}
+function pt(e){const r=big.getBoundingClientRect();return{x:e.clientX-r.left,y:e.clientY-r.top,t:e.timeStamp||performance.now()}}
+// add a finger position: even out small wobble, and make the line thinner when moving fast, like ink
+function add(raw){const s=cur,l=s[s.length-1],x=l.x*.4+raw.x*.6,y=l.y*.4+raw.y*.6,d=Math.hypot(x-l.x,y-l.y);if(d<.6)return;
+ const v=d/Math.max(1,raw.t-l.t),target=Math.max(BASE*.55,Math.min(BASE*1.35,BASE*1.35-v*1.1));
+ s.push({x:x,y:y,t:raw.t,w:l.w*.7+target*.3});seg(s,s.length-1);tail(s)}
+big.addEventListener("pointerdown",e=>{e.preventDefault();drawing=true;big.setPointerCapture(e.pointerId);const p=pt(e);p.w=BASE*1.15;cur=[p];strokes.push(cur);seg(cur,0);inked=true;if(undoBtn)undoBtn.disabled=false});
+big.addEventListener("pointermove",e=>{if(!drawing||!cur)return;e.preventDefault();const evs=e.getCoalescedEvents?e.getCoalescedEvents():[e];for(const ev of (evs.length?evs:[e]))add(pt(ev))});
+["pointerup","pointercancel"].forEach(n=>big.addEventListener(n,e=>{if(drawing&&cur){add(pt(e));tail(cur)}drawing=false;cur=null}));
+function open(){prevOverflow=document.body.style.overflow;document.body.style.overflow="hidden";ov.hidden=false;strokes=[];cur=null;fit();ov.querySelector(".done").focus();addEventListener("resize",fit)}
 function close(){ov.hidden=true;document.body.style.overflow=prevOverflow;removeEventListener("resize",fit);tap.focus()}
 function done(){if(!inked){close();return}
 // crop to the ink, then fit it into the small box
@@ -356,7 +367,8 @@ sx.clearRect(0,0,small.width,small.height);sx.drawImage(big,x0,y0,w,h,(small.wid
 try{sigDirty=true;sigBase=inkBase;saveSig()}catch(e){}refresh();close()}
 function refresh(){let has=false;try{has=sigDirty}catch(e){}tap.classList.toggle("has",has);tap.querySelector("span").textContent=has?"Tap to sign again":"Tap to sign"}
 tap.addEventListener("click",open);
-ov.querySelector(".sclear").addEventListener("click",()=>{bx.clearRect(0,0,big.width,big.height);inked=false});
+ov.querySelector(".sclear").addEventListener("click",()=>{strokes=[];redraw()});
+undoBtn.addEventListener("click",()=>{strokes.pop();redraw()});
 ov.querySelector(".scancel").addEventListener("click",close);
 ov.querySelector(".done").addEventListener("click",done);
 ov.addEventListener("keydown",e=>{if(e.key==="Escape")close()});
