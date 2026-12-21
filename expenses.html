@@ -278,7 +278,7 @@ const b=y+18;D.setFontSize(10);[["GROSS TOTAL","gross"],["Subtract advance","adv
 D.setFont("helvetica","bold");tx("Comments",L,b+12);D.setFont("helvetica","normal");for(let k=0;k<NCOM;k++){const yy=b+30+k*17;tx(fit(v("c"+k),330),L+2,yy-3);ln(L,yy,370)}
 const sy=b+122;D.setFontSize(10);
 [["Signature #1",null,"s1date"],["Signature #2","s2name","s2date"],["Approved","appr","apprdate"]].forEach(([l,id,dt],k)=>{const yy=sy+k*30;tx(l,L,yy);ln(115,yy+2,330);if(id)tx(fit(v(id),210),118,yy-1);tx("Date",345,yy);ln(378,yy+2,RT);tx(fmtD(v(dt)),381,yy-1)});
-if(sigDirty)placeSig(D,120,sy+2,205,32);
+if(sigDirty)placeSig(D,120,sy+2,180,48);
 receipts.forEach((r,i)=>{D.addPage("letter","portrait");D.setFont("helvetica","bold");D.setFontSize(13);tx("Receipt "+(i+1)+" of "+receipts.length,L,48);D.setFont("helvetica","normal");D.setFontSize(10);tx(fit([v("name"),v("dates")].filter(Boolean).join("   "),RT-L-160),RT,48,{align:"right"});ln(L,58,RT,1);const mw=RT-L,mh=792-72-40,k=Math.min(mw/r.w,mh/r.h),w=r.w*k,h=r.h*k;try{D.addImage(r.src,"JPEG",L+(mw-w)/2,72,w,h)}catch(e){}});
 return D}
 function fileStamp(){const n=new Date(),p=x=>String(x).padStart(2,"0");return{day:n.getFullYear()+"-"+p(n.getMonth()+1)+"-"+p(n.getDate()),time:p(n.getHours())+p(n.getMinutes())+p(n.getSeconds())}}

@@ -165,8 +165,8 @@ const ys=[352,376,401,425,449,474,498,522,546,570,601,632,662];ys.forEach(y=>ln(
 D.setFont("times","normal");D.setFontSize(10);lns().forEach((l,i)=>{if(l.value)fitTx(l.value,80,ys[i+1]-4,630,10,7)});
 D.setFont("times","bold");D.setFontSize(10);const rh=24.9;
 ROWS.forEach(([l,id],i)=>{const y=352+i*rh;if(!i){D.setFillColor(200);D.rect(X(760),X(y),X(142),X(rh),"F")}D.setLineWidth(.7);D.rect(X(760),X(y),X(142),X(rh));D.rect(X(902),X(y),X(138),X(rh));tx(l,764,y+17);tx($(id).value,1036,y+17,{align:"right"})});
-D.setFontSize(11);tx("Signature:",80,698);ln(217,702,508);tx("AUTH:",655,698);fitTx($("auth").value,716,698,320,11,8);ln(713,702,1040);
-if(sigDirty)placeSig(D,X(224),X(702),X(280),X(48));
+D.setFontSize(11);tx("Signature:",80,722);ln(217,726,508);tx("AUTH:",655,722);fitTx($("auth").value,716,722,320,11,8);ln(713,726,1040);
+if(sigDirty)placeSig(D,X(224),X(726),180,48);
 return D}
 function fileStamp(){const n=new Date(),p=x=>String(x).padStart(2,"0");return{day:n.getFullYear()+"-"+p(n.getMonth()+1)+"-"+p(n.getDate()),time:p(n.getHours())+p(n.getMinutes())+p(n.getSeconds())}}
 function fileName(kind,day){const s=fileStamp(),who=($("name").value||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^A-Za-z0-9]+/g,"-").replace(/^-|-$/g,"").slice(0,30);return[kind,day||s.day,who,s.time].filter(Boolean).join("_")+".pdf"}
