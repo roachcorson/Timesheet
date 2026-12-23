@@ -49,7 +49,9 @@
     ".batch .bday small{display:block;color:var(--mute);font-size:15px;font-weight:600}" +
     ".batch li button{min-height:44px;padding:6px 12px;font-size:15px}" +
     ".batch .bnote{margin:10px 0 0;color:var(--mute);font-size:15px}" +
-    ".batch .bclear{width:100%;margin-top:12px}";
+    ".batch .bclear{width:100%;margin-top:12px}" +
+    ".busy{position:fixed;inset:0;z-index:2000;display:flex;align-items:center;justify-content:center;padding:24px;background:rgba(8,6,30,.7);color:#fff;font-size:22px;font-weight:800;text-align:center}" +
+    ".busy[hidden]{display:none}";
   document.head.appendChild(st);
 
   var actions = document.querySelector(".actions");
@@ -138,7 +140,9 @@
         out.push({ doc: D, name: n, s: s });
       });
     });
-    return chain.then(function () { return put(here); }).then(function () { calc(); return out; });
+    function restore() { return put(here).then(calc); }
+    return chain.then(function () { return restore().then(function () { return out; }); },
+      function (e) { return restore().then(function () { throw e; }); });
   }
   function summary(all) {
     var ds = all.map(function (x) { return x.s.f.date; }).filter(Boolean).sort();
@@ -147,11 +151,28 @@
     return ("Timesheets " + span + " " + who).replace(/\s+/g, " ").trim();
   }
 
+  /* one build at a time: a second tap while the form is showing another day would send the wrong day */
+  var busy = false;
+  var cover = document.createElement("div");
+  cover.className = "busy"; cover.hidden = true; cover.setAttribute("role", "alert");
+  document.body.appendChild(cover);
+  function build() {
+    busy = true;
+    if (document.activeElement) document.activeElement.blur();
+    cover.textContent = "Making " + items().length + " PDFs\u2026 please wait";
+    cover.hidden = false;
+    // stays locked a moment longer so a late tap is ignored too
+    function free() { cover.hidden = true; setTimeout(function () { busy = false; }, 700); }
+    return new Promise(function (res) { setTimeout(res, 50); }).then(makeAll)
+      .then(function (all) { free(); return all; }, function (e) { free(); throw e; });
+  }
+
   var origSend = $("send").onclick, origDl = $("dl").onclick;
   $("send").onclick = function (ev) {
+    if (busy) return;
     if (!list.length) return origSend.call(this, ev);
     say("Making " + items().length + " PDFs\u2026");
-    makeAll().then(function (all) {
+    build().then(function (all) {
       var files = all.map(function (x) { return new File([x.doc.output("blob")], x.name, { type: "application/pdf" }); });
       var subj = summary(all), body = "Timesheets attached: " + all.map(function (x) { return dayLabel(x.s.f.date); }).join(", ") + ".";
       if (navigator.canShare && navigator.canShare({ files: files })) {
@@ -165,8 +186,9 @@
     }).catch(function (e) { if (!e || e.name !== "AbortError") say("Could not send. Use Download PDF, then attach the files to an email."); });
   };
   $("dl").onclick = function (ev) {
+    if (busy) return;
     if (!list.length) return origDl.call(this, ev);
-    makeAll().then(function (all) {
+    build().then(function (all) {
       all.forEach(function (x, i) { setTimeout(function () { x.doc.save(x.name); }, i * 400); });
       say(all.length + " PDFs saved to your device. If your phone asks, allow more than one download.");
     }).catch(function () { say("Could not create the PDFs. Try again."); });
