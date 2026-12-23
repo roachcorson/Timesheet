@@ -268,6 +268,5 @@ setInterval(refresh,1500);refresh();
 <script>/* closing the keyboard: Enter shows Done and closes it; tapping empty space closes it too */(function(){var typing=function(e){return e&&e.tagName==="INPUT"&&!/^(date|file|checkbox|radio|button|submit)$/.test(e.type)&&!e.readOnly};function hint(){document.querySelectorAll("input").forEach(function(e){if(typing(e))e.setAttribute("enterkeyhint","done")})}hint();new MutationObserver(hint).observe(document.body,{childList:true,subtree:true});document.addEventListener("keydown",function(e){if(e.key==="Enter"&&typing(e.target)){e.preventDefault();e.target.blur()}});document.addEventListener("click",function(e){var a=document.activeElement;if(!a||!(typing(a)||a.tagName==="TEXTAREA"))return;if(e.target.closest("input,textarea,select,button,a,label,canvas,summary,.sigtap,.tour,.sigov"))return;a.blur()});})()</script>
 <script src="batch.js?v=2"></script>
 <script src="assist.js?v=2"></script>
-<script src="voice.js?v=5"></script>
 <script src="tour.js?v=4"></script>
 </body></html>
